@@ -1,0 +1,29 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "smoke-signal RP",
+    "description": "smoke-signal resource pack",
+    "uuid": "ecf73733-f93d-4d90-b85f-d0cb4a748e28",
+    "version": [
+      0,
+      1,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      26,
+      70
+    ]
+  },
+  "modules": [
+    {
+      "type": "resources",
+      "uuid": "72e216e8-4129-4276-867e-480bcc229acb",
+      "version": [
+        0,
+        1,
+        0
+      ]
+    }
+  ]
+}

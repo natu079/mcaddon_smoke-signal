@@ -1,0 +1,58 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "smoke-signal BP",
+    "description": "smoke-signal behavior pack",
+    "uuid": "5873ad5d-53eb-437d-b456-a303c5dedf27",
+    "version": [
+      0,
+      1,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      26,
+      70
+    ]
+  },
+  "modules": [
+    {
+      "type": "data",
+      "uuid": "a4fee386-6eac-4780-aad3-6f75ce922560",
+      "version": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "type": "script",
+      "language": "javascript",
+      "uuid": "532918e4-21e1-42cb-9b52-6fbc4cc7bb18",
+      "version": [
+        0,
+        1,
+        0
+      ],
+      "entry": "scripts/main.js"
+    }
+  ],
+  "dependencies": [
+    {
+      "module_name": "@minecraft/server",
+      "version": "2.12.0"
+    },
+    {
+      "module_name": "@minecraft/server-ui",
+      "version": "2.4.0"
+    },
+    {
+      "uuid": "ecf73733-f93d-4d90-b85f-d0cb4a748e28",
+      "version": [
+        0,
+        1,
+        0
+      ]
+    }
+  ]
+}
