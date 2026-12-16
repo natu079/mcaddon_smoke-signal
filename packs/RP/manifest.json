@@ -1,8 +1,8 @@
 {
   "format_version": 2,
   "header": {
-    "name": "smoke-signal RP",
-    "description": "smoke-signal resource pack",
+    "name": "色付き狼煙 RP",
+    "description": "色付き狼煙のパーティクルとテクスチャ",
     "uuid": "ecf73733-f93d-4d90-b85f-d0cb4a748e28",
     "version": [
       0,
