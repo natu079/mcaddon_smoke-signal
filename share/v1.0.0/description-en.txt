@@ -1,0 +1,20 @@
+Turn a vanilla campfire into a tall colored smoke signal using any of the 16 vanilla dyes. No new blocks, items, or recipes are added.
+
+Features:
+- Use any of the 16 dyes on a campfire or soul campfire to raise colored smoke (uses one dye; not consumed in creative mode)
+- Use another dye to change the color
+- Tap with a shovel to clear the color and return to normal campfire smoke
+- Extinguishing the campfire pauses the smoke; relighting resumes the same color
+- While colored, the vanilla white campfire smoke is stopped so only the colored smoke rises
+- Uncolored campfires keep normal smoke, including taller smoke above a hay bale
+- Smoke uses a 12-frame texture with rotation, rising, spreading, and fading up to about 44 blocks
+- Color settings are saved per world and restored after restart
+
+Test command:
+/smoke_signal:test <x> <y> <z> [color]
+Colors: white, light_gray, gray, black, brown, red, orange, yellow, lime, green, cyan, light_blue, blue, purple, magenta, pink
+
+Notes:
+- Particles only render in loaded chunks
+- Up to 128 colored signals per world
+- Requires Minecraft Bedrock 1.26.70 or newer. No experimental toggles required.

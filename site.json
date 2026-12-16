@@ -1,0 +1,36 @@
+{
+  "slug": "smoke-signal",
+  "title": "Smoke Signal",
+  "category": "Minecraft Addon",
+  "collection": "minecraft-addons",
+  "version": "1.0.0",
+  "released": "2026.12",
+  "status": "公開中",
+  "stamp": "Live",
+  "cardText": "焚き火に染料を使うと、16色の煙が空高く立ち上るアドオン。",
+  "description": "焚き火に染料を使うと、その色の煙が空高く立ち上るアドオンです。新ブロックや新アイテムは追加せず、バニラの焚き火と染料だけで遊べます。色付きの焚き火では白い煙を止め、着色煙だけが高く立ち上ります。",
+  "facts": [
+    { "label": "公開", "value": "2026.12" },
+    { "label": "バージョン", "value": "1.0.0" },
+    { "label": "担当", "value": "企画・実装" },
+    { "label": "構成", "value": "TypeScript / Minecraft Bedrock Script API" },
+    { "label": "配信", "value": "GitHub Releases" }
+  ],
+  "links": [
+    {
+      "label": "GitHub で見る",
+      "url": "https://github.com/natu079/mcaddon_smoke-signal",
+      "primary": true
+    }
+  ],
+  "images": {
+    "icon": "art/pack_icon_512.png",
+    "screenshots": [
+      { "src": "share/v1.0.0/screenshots/01-all-colors.jpg", "alt": "16色の着色狼煙を一列に並べた様子" },
+      { "src": "share/v1.0.0/screenshots/02-closeup-white-orange.jpg", "alt": "白からオレンジまでの着色狼煙のクローズアップ" },
+      { "src": "share/v1.0.0/screenshots/04-closeup-red-blue.jpg", "alt": "赤から青までの着色狼煙のクローズアップ" },
+      { "src": "share/v1.0.0/screenshots/05-closeup-cyan-pink.jpg", "alt": "青緑から桃色までの着色狼煙のクローズアップ" },
+      { "src": "share/v1.0.0/screenshots/06-normal-world-yellow.jpg", "alt": "通常ワールドの村で黄色い狼煙を上げた様子" }
+    ]
+  }
+}
