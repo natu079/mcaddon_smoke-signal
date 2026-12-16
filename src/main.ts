@@ -22,6 +22,8 @@ import {
 import type { StoredSignal } from "./logic";
 
 const PREFIX = "§b[色付き狼煙]§r";
+/** 色を消した後に続く、無色の高い煙の色。 */
+const UNCOLORED_TALL_RGB: readonly [number, number, number] = [0.88, 0.9, 0.92];
 const PARTICLE_ID = "smoke_signal:colored_smoke";
 const NORMAL_SMOKE_ID = "smoke_signal:normal_smoke";
 const NORMAL_SMOKE_TALL_ID = "smoke_signal:normal_smoke_tall";
@@ -194,22 +196,47 @@ function applyDye(
   );
 }
 
-function removeSignal(player: Player, dimensionId: string, x: number, y: number, z: number): void {
+/**
+ * シャベルで叩いたときの処理。
+ * 1 回目: 着色狼煙 → 無色の高い煙（c = -1）
+ * 2 回目: 無色の高い煙 → 通常の焚き火の煙へ戻す
+ */
+function handleShovelClear(
+  player: Player,
+  dimensionId: string,
+  x: number,
+  y: number,
+  z: number
+): void {
   const bx = Math.floor(x);
   const by = Math.floor(y);
   const bz = Math.floor(z);
   const key = keyAt(dimensionId, bx, by, bz);
-  if (!signals.delete(key)) return;
+  const signal = signals.get(key);
+  if (!signal) return;
+
+  let pitch: number;
+  if (signal.c >= 0) {
+    signals.set(key, { ...signal, c: -1 });
+    pitch = 0.8;
+  } else {
+    signals.delete(key);
+    pitch = 0.65;
+  }
   saveSignals();
   rememberCampfire(dimensionId, bx, by, bz);
 
   try {
     const dimension = getDimension(dimensionId);
-    playFizz(dimension, { x: bx + 0.5, y: by + 0.6, z: bz + 0.5 }, 0.8);
+    playFizz(dimension, { x: bx + 0.5, y: by + 0.6, z: bz + 0.5 }, pitch);
   } catch {
     // 効果音の失敗は無視します。
   }
-  player.onScreenDisplay.setActionBar(`${PREFIX} 焚き火の色を落としました`);
+  player.onScreenDisplay.setActionBar(
+    signal.c >= 0
+      ? `${PREFIX} 色を落としました。無色の高い煙が続きます（もう一度シャベルで通常の煙）`
+      : `${PREFIX} 通常の焚き火の煙に戻しました`
+  );
 }
 
 function removeSignalRecord(dimensionId: string, location: Vector3): void {
@@ -266,8 +293,9 @@ function spawnSmokeColumn(
   signal: StoredSignal,
   wind: { x: number; z: number }
 ): void {
-  const color = colorAt(signal.c);
-  if (!color) return;
+  // c = -1 は「色を消した後も続く無色の高い煙」
+  const rgb = signal.c === -1 ? UNCOLORED_TALL_RGB : colorAt(signal.c)?.rgb;
+  if (!rgb) return;
 
   const tick = system.currentTick;
   const baseY = signal.y + 0.55;
@@ -303,9 +331,9 @@ function spawnSmokeColumn(
 
       const molang = new MolangVariableMap();
       molang.setColorRGBA("variable.color", {
-        red: color.rgb[0],
-        green: color.rgb[1],
-        blue: color.rgb[2],
+        red: rgb[0],
+        green: rgb[1],
+        blue: rgb[2],
         alpha,
       });
       molang.setFloat("variable.size", size);
@@ -448,7 +476,7 @@ world.beforeEvents.playerInteractWithBlock.subscribe((event) => {
       }
       const block = getBlockSafe(dimension, { x: bx, y: by, z: bz });
       if (!block || !CAMPFIRE_IDS.has(block.typeId)) return;
-      removeSignal(player, dimensionId, bx, by, bz);
+      handleShovelClear(player, dimensionId, bx, by, bz);
     });
   }
 });

@@ -1,6 +1,6 @@
 {
   "name": "mc-addon-smoke-signal",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "description": "色付き狼煙 Minecraft Bedrock addon",

@@ -102,7 +102,7 @@ export function parseStoredSignals(raw: unknown): StoredSignal[] {
       !Number.isFinite(z) ||
       typeof c !== "number" ||
       !Number.isInteger(c) ||
-      c < 0 ||
+      c < -1 ||
       c >= DYE_COLORS.length
     ) {
       continue;
