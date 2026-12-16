@@ -22,8 +22,6 @@ import {
 import type { StoredSignal } from "./logic";
 
 const PREFIX = "§b[色付き狼煙]§r";
-/** 色を消した後に続く、無色の高い煙の色。 */
-const UNCOLORED_TALL_RGB: readonly [number, number, number] = [0.88, 0.9, 0.92];
 const PARTICLE_ID = "smoke_signal:colored_smoke";
 const NORMAL_SMOKE_ID = "smoke_signal:normal_smoke";
 const NORMAL_SMOKE_TALL_ID = "smoke_signal:normal_smoke_tall";
@@ -36,7 +34,8 @@ const VALIDATE_INTERVAL_TICKS = 60;
 const MAX_SIGNALS = 128;
 const COLUMN_HEIGHT = 44;
 const COLUMN_SPAWN_TOP = COLUMN_HEIGHT - 4;
-const COLUMN_POINTS = 14;
+/** 火元から途切れないよう、下側を密に配置するための分割数。 */
+const COLUMN_POINTS = 18;
 /** この距離内にプレイヤーがいるときだけ粒子を出します（チャンク読み込み外での無駄な処理を避ける）。 */
 const VISIBLE_PLAYER_DISTANCE = 192;
 
@@ -104,11 +103,16 @@ function saveSignals(): void {
 
 function loadSignals(): void {
   signals.clear();
+  let raw: unknown;
   try {
-    const raw = world.getDynamicProperty(STATE_KEY);
+    raw = world.getDynamicProperty(STATE_KEY);
     for (const signal of parseStoredSignals(raw)) {
       if (signals.size >= MAX_SIGNALS) break;
       signals.set(signalKey(signal.d, signal.x, signal.y, signal.z), signal);
+    }
+    // 旧バージョン（v0.3.0）の無色の高い煙データが残っていたら掃除します。
+    if (typeof raw === "string" && raw.includes('"c":-1')) {
+      saveSignals();
     }
   } catch (error) {
     console.warn(`[smoke-signal] failed to load: ${String(error)}`);
@@ -196,11 +200,7 @@ function applyDye(
   );
 }
 
-/**
- * シャベルで叩いたときの処理。
- * 1 回目: 着色狼煙 → 無色の高い煙（c = -1）
- * 2 回目: 無色の高い煙 → 通常の焚き火の煙へ戻す
- */
+/** シャベルで叩いたら 1 回で着色狼煙を消し、通常の焚き火の煙へ戻します。 */
 function handleShovelClear(
   player: Player,
   dimensionId: string,
@@ -212,31 +212,17 @@ function handleShovelClear(
   const by = Math.floor(y);
   const bz = Math.floor(z);
   const key = keyAt(dimensionId, bx, by, bz);
-  const signal = signals.get(key);
-  if (!signal) return;
-
-  let pitch: number;
-  if (signal.c >= 0) {
-    signals.set(key, { ...signal, c: -1 });
-    pitch = 0.8;
-  } else {
-    signals.delete(key);
-    pitch = 0.65;
-  }
+  if (!signals.delete(key)) return;
   saveSignals();
   rememberCampfire(dimensionId, bx, by, bz);
 
   try {
     const dimension = getDimension(dimensionId);
-    playFizz(dimension, { x: bx + 0.5, y: by + 0.6, z: bz + 0.5 }, pitch);
+    playFizz(dimension, { x: bx + 0.5, y: by + 0.6, z: bz + 0.5 }, 0.8);
   } catch {
     // 効果音の失敗は無視します。
   }
-  player.onScreenDisplay.setActionBar(
-    signal.c >= 0
-      ? `${PREFIX} 色を落としました。無色の高い煙が続きます（もう一度シャベルで通常の煙）`
-      : `${PREFIX} 通常の焚き火の煙に戻しました`
-  );
+  player.onScreenDisplay.setActionBar(`${PREFIX} 通常の焚き火の煙に戻しました`);
 }
 
 function removeSignalRecord(dimensionId: string, location: Vector3): void {
@@ -293,20 +279,22 @@ function spawnSmokeColumn(
   signal: StoredSignal,
   wind: { x: number; z: number }
 ): void {
-  // c = -1 は「色を消した後も続く無色の高い煙」
-  const rgb = signal.c === -1 ? UNCOLORED_TALL_RGB : colorAt(signal.c)?.rgb;
-  if (!rgb) return;
+  const color = colorAt(signal.c);
+  if (!color) return;
+  const rgb = color.rgb;
 
   const tick = system.currentTick;
-  const baseY = signal.y + 0.55;
+  // 焚き火の炎のすぐ上から煙が出始めるようにします。
+  const baseY = signal.y + 0.48;
 
   try {
     for (let i = 0; i < COLUMN_POINTS; i += 1) {
       const frac = i / (COLUMN_POINTS - 1);
-      const height = 1.0 + frac * (COLUMN_SPAWN_TOP - 1.0);
-      const spread = 0.10 + frac * 0.42;
+      // 火元付近は間隔を詰め、上へ行くほど広い間隔で配置します。
+      const height = Math.pow(frac, 1.35) * COLUMN_SPAWN_TOP;
+      const spread = 0.035 + frac * 0.46;
       const swayPhase = tick * 0.025 + height * 0.21 + signal.x * 0.17 + signal.z * 0.11;
-      const sway = Math.sin(swayPhase) * (0.08 + frac * 0.45);
+      const sway = Math.sin(swayPhase) * (0.03 + frac * 0.48);
       const angle = Math.random() * Math.PI * 2;
       const radius = Math.sqrt(Math.random()) * spread;
       const jitterX = Math.cos(angle) * radius;
@@ -318,7 +306,7 @@ function spawnSmokeColumn(
         wind.x * height +
         wind.z * sway * 6 +
         jitterX;
-      const y = baseY + height + (Math.random() - 0.5) * (0.5 + frac * 0.8);
+      const y = baseY + height + (Math.random() - 0.5) * (0.08 + frac * 0.95);
       const z =
         signal.z +
         0.5 +
@@ -326,8 +314,8 @@ function spawnSmokeColumn(
         wind.x * sway * 6 +
         jitterZ;
 
-      const size = (0.62 + frac * 1.45) * (0.9 + Math.random() * 0.25);
-      const alpha = 0.95 - frac * 0.12;
+      const size = (0.48 + frac * 1.7) * (0.88 + Math.random() * 0.26);
+      const alpha = 0.94 - frac * 0.12;
 
       const molang = new MolangVariableMap();
       molang.setColorRGBA("variable.color", {
