@@ -1,20 +1,21 @@
 # Smoke Signal v1.0.0 公開手順（MCPEDL / CurseForge）
 
-## 公開状況（2026-12-16）
+## 公開状況（2026-12-17）
 
 - GitHub Releases: **公開済み** — https://github.com/natu079/mcaddon_smoke-signal/releases/tag/v1.0.0
 - GitHub リポジトリ: **公開** — https://github.com/natu079/mcaddon_smoke-signal
-- CurseForge: **投稿済み・審査中**
+- CurseForge: **公開済み**
+  - 公開 URL: https://www.curseforge.com/minecraft-bedrock/addons/smoke-signal
   - 管理画面: https://authors.curseforge.com/#/projects/1879465
-  - プレビュー: https://www.curseforge.com/minecraft-bedrock/addons/smoke-signal/preview
-  - 公開 URL 予定: https://www.curseforge.com/minecraft-bedrock/addons/smoke-signal
   - slug: `smoke-signal`
-  - ファイル: `Smoke Signal v1.0.0`（Release / 26.70）— 自動公開設定・Under Review
-  - 画像: スクリーンショット6枚 + MCPEDL サムネイル（タイトル `MCPEDL`）
+  - ファイル: `Smoke Signal v1.0.0`（Release / 26.70）— Approved
   - ライセンス: MIT / Allow distribution to 3rd party
   - Source: GitHub `https://github.com/natu079/mcaddon_smoke-signal`
-- MCPEDL: CurseForge 承認・同期待ち
-  - 同期 URL 予定: https://mcpedl.com/smoke-signal/
+- クラフターズコロニー: **公開済み** — https://minecraft-mcworld.com/282628/
+- AORIN: **公開済み** — https://aorin.net/v/Smoke-Signal-BUz5/
+- MCPEDL: CurseForge 承認・同期待ち（2026-12-17 時点で未公開）
+  - 同期 URL: https://mcpedl.com/smoke-signal/
+
 
 ## 用意するファイル
 
