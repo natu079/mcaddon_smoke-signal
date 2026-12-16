@@ -1,11 +1,11 @@
 {
-  "format_version": "1.10.0",
+  "format_version": "1.26.10",
   "particle_effect": {
     "description": {
       "identifier": "smoke_signal:colored_smoke",
       "basic_render_parameters": {
         "material": "particles_blend",
-        "texture": "textures/particle/smoke_signal_puff"
+        "texture": "textures/particle/smoke_signal_smoke_atlas"
       }
     },
     "components": {
@@ -25,32 +25,46 @@
         "direction": [0, 1, 0]
       },
       "minecraft:particle_lifetime_expression": {
-        "max_lifetime": "math.random(2.4, 3.6)"
+        "max_lifetime": "math.random(2.2, 3.4)"
       },
-      "minecraft:particle_initial_speed": 0.5,
+      "minecraft:particle_initial_speed": "math.random(0.25, 0.75)",
+      "minecraft:particle_initial_spin": {
+        "rotation": "math.random(0, 360)",
+        "rotation_rate": "math.random(-18, 18)"
+      },
       "minecraft:particle_motion_dynamic": {
-        "linear_acceleration": [0, 0.08, 0],
-        "linear_drag_coefficient": 0.15
+        "linear_acceleration": [
+          "variable.wind_x",
+          0.16,
+          "variable.wind_z"
+        ],
+        "linear_drag_coefficient": 0.08,
+        "rotation_drag_coefficient": 0.4
       },
       "minecraft:particle_appearance_billboard": {
         "size": [
-          "variable.size * (0.9 + variable.particle_age * 0.1)",
-          "variable.size * (0.9 + variable.particle_age * 0.1)"
+          "variable.size * (0.78 + math.pow(variable.particle_age / variable.particle_lifetime, 0.7) * 0.5)",
+          "variable.size * (0.78 + math.pow(variable.particle_age / variable.particle_lifetime, 0.7) * 0.5)"
         ],
         "facing_camera_mode": "lookat_xyz",
         "uv": {
-          "texture_width": 32,
-          "texture_height": 32,
-          "uv": [0, 0],
-          "uv_size": [32, 32]
+          "texture_height": 12,
+          "uv": [
+            0,
+            "Math.floor(variable.particle_random_3 * 12)"
+          ],
+          "uv_size": [
+            1,
+            1
+          ]
         }
       },
       "minecraft:particle_appearance_tinting": {
         "color": [
-          "variable.color.r",
-          "variable.color.g",
-          "variable.color.b",
-          "variable.color.a * math.clamp(1.0 - variable.particle_age / variable.particle_lifetime, 0.0, 1.0)"
+          "variable.color.r * (0.86 + variable.particle_random_1 * 0.24)",
+          "variable.color.g * (0.86 + variable.particle_random_1 * 0.24)",
+          "variable.color.b * (0.86 + variable.particle_random_1 * 0.24)",
+          "variable.color.a * math.clamp(variable.particle_age / 0.22, 0.0, 1.0) * math.pow(math.clamp(1.0 - variable.particle_age / variable.particle_lifetime, 0.0, 1.0), 1.25)"
         ]
       }
     }

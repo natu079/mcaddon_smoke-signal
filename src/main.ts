@@ -1,4 +1,5 @@
 import {
+  BlockVolume,
   CommandPermissionLevel,
   CustomCommandParamType,
   CustomCommandStatus,
@@ -22,18 +23,38 @@ import type { StoredSignal } from "./logic";
 
 const PREFIX = "§b[色付き狼煙]§r";
 const PARTICLE_ID = "smoke_signal:colored_smoke";
+const NORMAL_SMOKE_ID = "smoke_signal:normal_smoke";
+const NORMAL_SMOKE_TALL_ID = "smoke_signal:normal_smoke_tall";
 const STATE_KEY = "smoke_signal:signals";
-const CAMPFIRE_IDS = new Set(["minecraft:campfire", "minecraft:soul_campfire"]);
+const CAMPFIRE_ID_LIST = ["minecraft:campfire", "minecraft:soul_campfire"];
+const CAMPFIRE_IDS = new Set(CAMPFIRE_ID_LIST);
 
 const SPAWN_INTERVAL_TICKS = 8;
 const VALIDATE_INTERVAL_TICKS = 60;
 const MAX_SIGNALS = 128;
 const COLUMN_HEIGHT = 44;
+const COLUMN_SPAWN_TOP = COLUMN_HEIGHT - 4;
 const COLUMN_POINTS = 14;
 /** この距離内にプレイヤーがいるときだけ粒子を出します（チャンク読み込み外での無駄な処理を避ける）。 */
 const VISIBLE_PLAYER_DISTANCE = 192;
 
+/** バニラの焚き火煙はリソースパック側で透明化しているため、通常の焚き火の煙はスクリプトから出し直します。 */
+const NORMAL_SMOKE_INTERVAL_TICKS = 4;
+const SCAN_INTERVAL_TICKS = 40;
+const SCAN_RADIUS_HORIZONTAL = 48;
+const SCAN_RADIUS_VERTICAL = 28;
+const CAMPFIRE_STALE_TICKS = 600;
+
+interface CampfireSpot {
+  d: string;
+  x: number;
+  y: number;
+  z: number;
+  lastSeen: number;
+}
+
 const signals = new Map<string, StoredSignal>();
+const campfires = new Map<string, CampfireSpot>();
 let loaded = false;
 
 function getDimension(id: string): Dimension {
@@ -50,6 +71,25 @@ function getBlockSafe(dimension: Dimension, location: Vector3): Block | undefine
 
 function keyAt(dimensionId: string, x: number, y: number, z: number): string {
   return signalKey(dimensionId, Math.floor(x), Math.floor(y), Math.floor(z));
+}
+
+function rememberCampfire(dimensionId: string, x: number, y: number, z: number): void {
+  const bx = Math.floor(x);
+  const by = Math.floor(y);
+  const bz = Math.floor(z);
+  const key = keyAt(dimensionId, bx, by, bz);
+  const existing = campfires.get(key);
+  if (existing) {
+    existing.lastSeen = system.currentTick;
+    return;
+  }
+  campfires.set(key, {
+    d: dimensionId,
+    x: bx,
+    y: by,
+    z: bz,
+    lastSeen: system.currentTick,
+  });
 }
 
 function saveSignals(): void {
@@ -145,6 +185,7 @@ function applyDye(
 
   signals.set(key, { d: dimension.id, x: bx, y: by, z: bz, c: dyeIndex });
   saveSignals();
+  rememberCampfire(dimension.id, bx, by, bz);
 
   playFizz(dimension, { x: bx + 0.5, y: by + 0.6, z: bz + 0.5 }, 1.35);
   const extinguished = isExtinguished(block);
@@ -160,6 +201,7 @@ function removeSignal(player: Player, dimensionId: string, x: number, y: number,
   const key = keyAt(dimensionId, bx, by, bz);
   if (!signals.delete(key)) return;
   saveSignals();
+  rememberCampfire(dimensionId, bx, by, bz);
 
   try {
     const dimension = getDimension(dimensionId);
@@ -172,6 +214,7 @@ function removeSignal(player: Player, dimensionId: string, x: number, y: number,
 
 function removeSignalRecord(dimensionId: string, location: Vector3): void {
   const key = keyAt(dimensionId, location.x, location.y, location.z);
+  campfires.delete(key);
   if (!signals.delete(key)) return;
   saveSignals();
 }
@@ -232,27 +275,31 @@ function spawnSmokeColumn(
   try {
     for (let i = 0; i < COLUMN_POINTS; i += 1) {
       const frac = i / (COLUMN_POINTS - 1);
-      const height = 1.0 + frac * (COLUMN_HEIGHT - 1.0);
+      const height = 1.0 + frac * (COLUMN_SPAWN_TOP - 1.0);
       const spread = 0.10 + frac * 0.42;
       const swayPhase = tick * 0.025 + height * 0.21 + signal.x * 0.17 + signal.z * 0.11;
       const sway = Math.sin(swayPhase) * (0.08 + frac * 0.45);
+      const angle = Math.random() * Math.PI * 2;
+      const radius = Math.sqrt(Math.random()) * spread;
+      const jitterX = Math.cos(angle) * radius;
+      const jitterZ = Math.sin(angle) * radius;
 
       const x =
         signal.x +
         0.5 +
         wind.x * height +
         wind.z * sway * 6 +
-        (Math.random() - 0.5) * spread * 2;
+        jitterX;
       const y = baseY + height + (Math.random() - 0.5) * (0.5 + frac * 0.8);
       const z =
         signal.z +
         0.5 +
         wind.z * height -
         wind.x * sway * 6 +
-        (Math.random() - 0.5) * spread * 2;
+        jitterZ;
 
-      const size = (0.78 + frac * 1.95) * (0.88 + Math.random() * 0.26);
-      const alpha = 0.92 - frac * 0.18;
+      const size = (0.62 + frac * 1.45) * (0.9 + Math.random() * 0.25);
+      const alpha = 0.95 - frac * 0.12;
 
       const molang = new MolangVariableMap();
       molang.setColorRGBA("variable.color", {
@@ -262,11 +309,98 @@ function spawnSmokeColumn(
         alpha,
       });
       molang.setFloat("variable.size", size);
+      molang.setFloat("variable.wind_x", wind.x * 1.1);
+      molang.setFloat("variable.wind_z", wind.z * 1.1);
 
       dimension.spawnParticle(PARTICLE_ID, { x, y, z }, molang);
     }
   } catch {
     // パーティクル密度の上限や未読み込みチャンクなどで失敗しても、次の周期で再試行します。
+  }
+}
+
+function spawnNormalSmokePuff(
+  dimension: Dimension,
+  spot: CampfireSpot,
+  tall: boolean
+): void {
+  const jitterX = (Math.random() - 0.5) * 0.22;
+  const jitterZ = (Math.random() - 0.5) * 0.22;
+  const x = spot.x + 0.5 + jitterX;
+  const y = spot.y + 0.58 + Math.random() * 0.22;
+  const z = spot.z + 0.5 + jitterZ;
+
+  const gray = 0.84 + Math.random() * 0.09;
+  const molang = new MolangVariableMap();
+  molang.setColorRGBA("variable.color", {
+    red: gray,
+    green: gray,
+    blue: gray + 0.01,
+    alpha: 0.8 + Math.random() * 0.14,
+  });
+  molang.setFloat("variable.size", (tall ? 0.62 : 0.55) + Math.random() * 0.22);
+
+  try {
+    dimension.spawnParticle(
+      tall ? NORMAL_SMOKE_TALL_ID : NORMAL_SMOKE_ID,
+      { x, y, z },
+      molang
+    );
+  } catch {
+    // パーティクル密度の上限などで失敗しても次周期で再試行します。
+  }
+}
+
+/** プレイヤー周辺の読み込み済みチャンクを走査して、焚き火の位置を拾い直します。 */
+function scanCampfiresAround(viewers: readonly ViewerPosition[]): void {
+  if (viewers.length === 0) return;
+
+  for (const viewer of viewers) {
+    let dimension: Dimension;
+    try {
+      dimension = getDimension(viewer.dimensionId);
+    } catch {
+      continue;
+    }
+
+    const min = {
+      x: Math.floor(viewer.x) - SCAN_RADIUS_HORIZONTAL,
+      y: Math.max(-64, Math.floor(viewer.y) - SCAN_RADIUS_VERTICAL),
+      z: Math.floor(viewer.z) - SCAN_RADIUS_HORIZONTAL,
+    };
+    const max = {
+      x: Math.floor(viewer.x) + SCAN_RADIUS_HORIZONTAL,
+      y: Math.min(319, Math.floor(viewer.y) + SCAN_RADIUS_VERTICAL),
+      z: Math.floor(viewer.z) + SCAN_RADIUS_HORIZONTAL,
+    };
+
+    let found;
+    try {
+      found = dimension.getBlocks(
+        new BlockVolume(min, max),
+        { includeTypes: CAMPFIRE_ID_LIST },
+        true
+      );
+    } catch {
+      continue;
+    }
+
+    for (const location of found.getBlockLocationIterator()) {
+      rememberCampfire(viewer.dimensionId, location.x, location.y, location.z);
+    }
+  }
+}
+
+function runCampfireScan(): void {
+  if (!loaded) return;
+  const viewers = collectViewers();
+  if (viewers.length === 0) return;
+  const tick = system.currentTick;
+  scanCampfiresAround(viewers);
+  for (const [key, spot] of Array.from(campfires.entries())) {
+    if (tick - spot.lastSeen > CAMPFIRE_STALE_TICKS) {
+      campfires.delete(key);
+    }
   }
 }
 
@@ -319,6 +453,12 @@ world.beforeEvents.playerInteractWithBlock.subscribe((event) => {
   }
 });
 
+world.afterEvents.playerPlaceBlock.subscribe((event) => {
+  if (CAMPFIRE_IDS.has(event.block.typeId)) {
+    rememberCampfire(event.block.dimension.id, event.block.location.x, event.block.location.y, event.block.location.z);
+  }
+});
+
 world.afterEvents.playerBreakBlock.subscribe((event) => {
   removeSignalRecord(event.block.dimension.id, event.block.location);
 });
@@ -361,6 +501,33 @@ system.runInterval(() => {
   }
 }, SPAWN_INTERVAL_TICKS);
 
+system.runInterval(runCampfireScan, SCAN_INTERVAL_TICKS);
+
+// 色を付けていない通常の焚き火には、バニラの煙の代わりにスクリプトから煙を出します。
+system.runInterval(() => {
+  if (!loaded || campfires.size === 0) return;
+  const viewers = collectViewers();
+  if (viewers.length === 0) return;
+
+  for (const [key, spot] of campfires) {
+    if (signals.has(key)) continue;
+    if (!nearViewer(viewers, spot.d, spot.x, spot.y, spot.z)) continue;
+
+    let dimension: Dimension;
+    try {
+      dimension = getDimension(spot.d);
+    } catch {
+      continue;
+    }
+
+    const block = getBlockSafe(dimension, { x: spot.x, y: spot.y, z: spot.z });
+    if (!isLitCampfire(block)) continue;
+
+    const below = getBlockSafe(dimension, { x: spot.x, y: spot.y - 1, z: spot.z });
+    spawnNormalSmokePuff(dimension, spot, below?.typeId === "minecraft:hay_block");
+  }
+}, NORMAL_SMOKE_INTERVAL_TICKS);
+
 // 爆発やピストンなどで焚き火が消えた場所の記録を掃除します。
 system.runInterval(() => {
   if (!loaded || signals.size === 0) return;
@@ -393,6 +560,7 @@ world.afterEvents.playerSpawn.subscribe((event) => {
   event.player.sendMessage(
     `${PREFIX} 焚き火に染料を使うと、その色の煙が立ち上ります。シャベルで色を消せます。`
   );
+  system.run(runCampfireScan);
 });
 
 system.beforeEvents.startup.subscribe((event) => {
@@ -456,6 +624,7 @@ system.beforeEvents.startup.subscribe((event) => {
 
           signals.set(key, { d: dimension.id, x: bx, y: by, z: bz, c: colorIndex });
           saveSignals();
+          rememberCampfire(dimension.id, bx, by, bz);
 
           const color = DYE_COLORS[colorIndex];
           const description = `${bx}, ${by}, ${bz}${color ? ` (${color.key})` : ""}`;

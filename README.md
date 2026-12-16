@@ -29,8 +29,15 @@ Minecraft 統合版（Bedrock Edition）のアドオンです。
 
 ## 仕様メモ
 
-- 煙は高さ約 44 ブロックまで立ち上り、風下へなびき、上に行くほど大きく薄くなります
-- パーティクルは `packs/RP/particles/smoke_signal_colored_smoke.json` のカスタムパーティクル 1 種（染料色はスクリプトから Molang 変数で渡します）
+- 煙は 12 フレームの煙テクスチャアトラスを使い、回転・上昇・拡散・フェードしながら高さ約 44 ブロックまで立ち上ります
+- 風下へなびき、上に行くほど大きく薄くなります。色ごとに粒子ごとの明るさもわずかに揺らぎます
+- **バニラの焚き火煙は、色を付けたときだけ止まるようにしています**: リソースパックでバニラの `campfire_smoke` テクスチャを透明化し、色を付けていない焚き火の煙はスクリプトから出し直しています
+- 未着色の焚き火はプレイヤー周囲 48 ブロックの読み込み済みチャンクをネイティブ検索（`dimension.getBlocks`）で定期走査し、通常の煙を再現します。焚き火の上に干し草の俵がある場合は背の高い煙になります
+- パーティクル定義:
+  - `packs/RP/particles/smoke_signal_colored_smoke.json` — 着色煙
+  - `packs/RP/particles/smoke_signal_normal_smoke.json` / `smoke_signal_normal_smoke_tall.json` — 未着色の通常煙
+  - `packs/RP/textures/particle/smoke_signal_smoke_atlas.png` — 12 フレームの煙アトラス
+  - `packs/RP/textures/particle/campfire_smoke.png` — バニラ煙を消すための透明テクスチャ上書き
 - 色の状態はワールドの動的プロパティ `smoke_signal:signals` に保存され、再起動後も残ります
 - 焚き火が消えた場所の記録は定期チェックで自動整理されます
 - 粒子はチャンクが読み込まれている範囲でしか表示されないため、見える距離はシミュレーション距離に依存します
@@ -75,7 +82,7 @@ cd ..
 - `src/logic.ts` — 染料 16 色の定義・保存データの解析・風向き計算
 - `packs/BP/` — ビヘイビアパック
 - `packs/RP/particles/` — カスタムパーティクル
-- `packs/RP/textures/particle/smoke_signal_puff.png` — 煙のテクスチャ
+- `packs/RP/textures/particle/smoke_signal_smoke_atlas.png` — 煙の 12 フレームアトラス
 - `build.mjs` — ビルド / manifest 更新 / パッケージング
 
 カスタムコマンド: `/smoke_signal:test <location> [color]`
