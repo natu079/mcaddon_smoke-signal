@@ -28,7 +28,7 @@
     },
     {
       "label": "配信",
-      "value": "CurseForge / クラフターズコロニー / AORIN / GitHub"
+      "value": "CurseForge / MCPEDL / クラフターズコロニー / AORIN / GitHub"
     }
   ],
   "links": [
@@ -36,6 +36,10 @@
       "label": "CurseForge で見る",
       "url": "https://www.curseforge.com/minecraft-bedrock/addons/smoke-signal",
       "primary": true
+    },
+    {
+      "label": "MCPEDL で見る",
+      "url": "https://mcpedl.com/smoke-signal/"
     },
     {
       "label": "クラフターズコロニーで見る",
